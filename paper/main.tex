@@ -1,0 +1,273 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{./}{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black,
+    pdftitle={Topological Vulnerability and Spectral Resilience Optimization of the Central Kathmandu Road Network},
+    pdfauthor={Sagar Aryal}
+]{hyperref}
+\usepackage[all]{hypcap}
+
+% Custom column types so tables wrap cleanly inside narrow columns
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\title{\textbf{Topological Vulnerability and Spectral Resilience Optimization of the Central Kathmandu Road Network}}
+\author{
+    \textbf{Sagar Aryal}\\
+    \textit{High School Junior, Kathmandu, Nepal}\\
+    \href{mailto:sa5322895@gmail.com}{\texttt{sa5322895@gmail.com}}
+}
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Rapid urbanization and high seismic and fluvial hazard exposure make central Kathmandu's road infrastructure highly vulnerable to localized disruptions. Using geospatial street data extracted from OpenStreetMap within a $2\text{ km}$ radius of Maitighar Mandala ($N = 2,487$ intersections, $M = 3,193$ undirected road segments), we model central Kathmandu as a spatially embedded weighted graph and evaluate its structural resilience under node removal. We compare uniform random intersection closures ($n = 5$ Monte Carlo seeds) against targeted removals ranked by distance-weighted betweenness centrality. Due to low baseline connectivity (average degree $\langle k \rangle = 2.57$), removing the top $15\%$ of bottlenecks collapses physical global efficiency by $76.9\%$ (from $0.5583\text{ km}^{-1}$ to $0.1287\text{ km}^{-1}$), compared to a $55.1\%$ reduction under random failures ($0.2507 \pm 0.0250\text{ km}^{-1}$). Sub-zone analysis shows comparable fragility across the Northern Grid ($27.0\%$ efficiency retention) and the Southern River Corridor ($27.9\%$ retention). Finally, testing three edge-augmentation strategies under a realistic $\le 300\text{ m}$ construction constraint ($k = 5$ new links), we show that local greedy bypasses yield $0.00\%$ improvement under a $10\%$ bottleneck attack, whereas Spectral Fiedler optimization increases post-attack efficiency by $+3.83\%$ ($0.4660\text{ km}^{-1}$) and outperforms all baselines across moderate disruption regimes ($0\%$--$6.5\%$).
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} Complex networks; Urban road resilience; Spectral graph theory; Fiedler vector; Betweenness centrality; Kathmandu
+\end{abstract}
+
+\section{Introduction}
+Urban transportation networks serve as critical lifelines during natural disasters and infrastructure failures. Unlike virtual communication networks that exhibit scale-free degree distributions and high hub redundancy against random failures \cite{albert2000}, urban street grids are planar, spatially embedded graphs constrained by geography, rivers, and land-use boundaries \cite{barthelemy2011,crucitti2006}. Consequently, they possess low average node degrees and rely heavily on critical bridge intersections to maintain city-wide accessibility.
+
+Kathmandu Valley exemplifies this structural vulnerability. Rapid urban expansion over deep fluvial and lacustrine sediments has created an irregular, tree-like street hierarchy highly susceptible to seismic liquefaction, monsoon flooding along the Bagmati and Dhobi Khola rivers, and localized traffic bottlenecks \cite{xie2017}. While macro-level engineering assessments have evaluated highway and bridge damage following the 2015 Gorkha earthquake \cite{xie2017}, quantitative graph-theoretic evaluations of micro-scale street redundancy—and mathematically optimal, budget-constrained interventions—remain limited.
+
+The primary objective of this study is to quantify the topological fragility of central Kathmandu's street network and identify mathematically optimal, budget-constrained ($\le 300\text{ m}$) link additions that maximize post-disaster routing efficiency. Specifically, we address three research questions:
+\begin{enumerate}
+    \item How severely does central Kathmandu's routing efficiency degrade under targeted bottleneck closures compared to random failures?
+    \item Do distinct urban morphologies—specifically the Northern administrative/commercial grid versus the Southern river corridor—exhibit differing structural resilience?
+    \item Under a strict budget of $k = 5$ short road or micro-bridge links ($\le 300\text{ m}$ each), which graph-augmentation strategy (Random, Greedy Centrality Bypass, or Spectral Fiedler) best preserves network efficiency?
+\end{enumerate}
+
+\section{Mathematical Preliminaries}
+We represent the road network as an undirected, weighted simple graph $G = (V, E, w)$, where $V$ is the set of $N = |V|$ road intersections, $E$ is the set of $M = |E|$ street segments, and $w: E \to \mathbb{R}^+$ assigns each edge its physical length in meters.
+
+\subsection{Physical Global Network Efficiency}
+Because node removals disconnect subgraphs and produce infinite shortest-path distances, conventional mean path length diverges. Following Latora and Marchiori \cite{latora2001}, we quantify routing performance using \textit{Physical Global Network Efficiency} (in units of $\text{km}^{-1}$):
+\begin{equation}
+    E_{\text{phys}}(G) = \frac{1}{N(N-1)} \sum_{i \neq j \in V} \frac{1000}{d_{\text{phys}}(i, j)}
+    \label{eq:efficiency}
+\end{equation}
+where $d_{\text{phys}}(i, j)$ is the shortest-path physical distance in meters between nodes $i$ and $j$ computed via Dijkstra's algorithm, and $1000 / d_{\text{phys}}(i, j)$ converts inverse meters to inverse kilometers ($\text{km}^{-1}$), with $1 / \infty = 0$ for disconnected node pairs.
+
+\subsection{Distance-Weighted Betweenness Centrality}
+To identify critical routing bottlenecks, we compute the distance-weighted betweenness centrality $C_B(v)$ for each intersection $v \in V$ \cite{freeman1977}:
+\begin{equation}
+    C_B(v) = \sum_{s \neq v \neq t \in V} \frac{\sigma_{st}(v)}{\sigma_{st}}
+    \label{eq:betweenness}
+\end{equation}
+where $\sigma_{st}$ is the total number of shortest physical paths between nodes $s$ and $t$, and $\sigma_{st}(v)$ is the number of those shortest paths passing through $v$.
+
+\subsection{Algebraic Connectivity and the Fiedler Vector}
+To optimize network robustness against graph partitioning, we examine the combinatorial graph Laplacian $L = D - A$, where $D$ is the diagonal degree matrix ($D_{ii} = \deg(v_i)$) and $A$ is the adjacency matrix \cite{fiedler1973}. For a connected graph, the eigenvalues of $L$ satisfy $0 = \lambda_1 < \lambda_2 \le \dots \le \lambda_N$. The second-smallest eigenvalue $\lambda_2$ is the \textit{algebraic connectivity}, which bounds how difficult it is to bisect the network. Its corresponding eigenvector $x_2$, known as the \textit{Fiedler vector}, assigns a spectral coordinate $x_2(i)$ to every intersection $i$, separating weakly coupled regions across major bottlenecks. Adding an edge $(u, v)$ maximizes the first-order increase in $\lambda_2$ when $(x_2(u) - x_2(v))^2$ is maximized \cite{ghosh2006}.
+
+\section{Methodology}
+\subsection{Data Acquisition and Graph Construction}
+All data extraction and graph simulations were implemented in Python~3 within Google Colaboratory using \texttt{OSMnx} (\texttt{v2.2.0}) \cite{boeing2025}, \texttt{NetworkX} (\texttt{v3.7}) \cite{hagberg2008}, \texttt{SciPy} \cite{virtanen2020}, \texttt{NumPy} \cite{harris2020}, and \texttt{Matplotlib} \cite{hunter2007}. We extracted the drivable street network from OpenStreetMap \cite{osm2026} within a $2,000\text{ m}$ radius of Maitighar Mandala ($27.6947^\circ\text{ N}, 85.3198^\circ\text{ E}$). The raw multigraph ($2,487$ nodes, $6,062$ directed edges) was converted into an undirected simple graph $G$, retaining the minimum physical edge length between parallel segments and isolating the largest connected component ($N = 2,487$ intersections, $M = 3,193$ roads, $\langle k \rangle = 2.57$).
+
+\subsection{Failure Simulation Protocols}
+We simulated progressive infrastructure failure by removing up to $15\%$ of intersections ($373$ nodes) in $15$ discrete increments:
+\begin{itemize}
+    \item \textbf{Random Failure:} Intersections were sampled uniformly without replacement across $5$ independent random seeds (\texttt{10, 20, 30, 40, 50}) to obtain mean efficiency and $\pm 1\text{ SD}$ confidence bands.
+    \item \textbf{Targeted Attack:} Intersections were removed in descending order of distance-weighted betweenness centrality ($k = 150$ pivot approximation).
+\end{itemize}
+To ensure computational tractability while preserving unbiased distance estimates, $E_{\text{phys}}$ in Eq.~\eqref{eq:efficiency} was evaluated across $350$ fixed random landmark source nodes to all $N-1$ destinations at each step.
+
+\subsection{Regional Sub-Zone Partitioning}
+To evaluate spatial heterogeneity, we partitioned the study area along latitude $27.695^\circ\text{ N}$ into two sub-networks:
+\begin{enumerate}
+    \item \textbf{Northern Grid (Putalisadak / Singha Durbar, $\text{lat} > 27.695^\circ\text{ N}$):} $N = 1,122$, $M = 1,424$, $\langle k \rangle = 2.54$.
+    \item \textbf{Southern River Corridor (Thapathali / Kupondole, $\text{lat} \le 27.695^\circ\text{ N}$):} $N = 1,365$, $M = 1,741$, $\langle k \rangle = 2.55$.
+\end{enumerate}
+
+\subsection{Constrained Link Augmentation ($\le 300\text{ m}$)}
+On a central core subgraph ($16$-hop neighborhood around the highest-centrality intersection), we enumerated all non-adjacent node pairs separated by a Haversine Euclidean distance $d_{\text{geo}}(u,v) \le 300\text{ m}$, yielding $13,809$ physically realistic road or micro-bridge candidates. Given a budget of $k = 5$ new edges (assigned physical weight $w(u,v) = d_{\text{geo}}(u,v)$), we compared three strategies under a $10\%$ targeted bottleneck attack:
+\begin{itemize}
+    \item \textbf{Strategy A (Constrained Random):} Uniformly samples $5$ feasible links $\le 300\text{ m}$.
+    \item \textbf{Strategy B (Greedy Centrality Bypass):} Iterates through top-centrality nodes and connects non-adjacent neighbor pairs within $300\text{ m}$.
+    \item \textbf{Strategy C (Spectral Fiedler Optimization):} Iteratively recomputes the Fiedler vector $x_2$ and adds the feasible edge $(u, v)$ ($d_{\text{geo}} \le 300\text{ m}$) maximizing $(x_2(u) - x_2(v))^2$.
+\end{itemize}
+
+\section{Results}
+\subsection{Full-Network Collapse Under Random vs. Targeted Failure}
+As shown in Table~\ref{tab:full_collapse} and Fig.~\ref{fig:collapse}, central Kathmandu exhibits severe vulnerability to targeted bottleneck removal. While random closures produce a gradual, near-linear decline ($-55.1\%$ at $15\%$ closure), targeted removal of high-centrality intersections triggers rapid structural fragmentation, reducing physical efficiency by $76.9\%$ to $0.1287\text{ km}^{-1}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Physical Network Efficiency ($\text{km}^{-1}$) Across Disruption Levels ($N = 2,487$)}
+\label{tab:full_collapse}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{} l c c c @{}}
+\toprule
+\textbf{Closure} & \textbf{Random ($\pm 1\text{ SD}$)} & \textbf{Targeted} & \textbf{Loss} \\
+\midrule
+$0\%$ (Base) & $0.5583 \pm 0.0000$ & $0.5583$ & $0.0\%$ \\
+$5\%$ Closed & $0.4408 \pm 0.0124$ & $0.3712$ & $-33.5\%$ \\
+$10\%$ Closed & $0.3415 \pm 0.0189$ & $0.2181$ & $-60.9\%$ \\
+$15\%$ Closed & $0.2507 \pm 0.0250$ & $0.1287$ & $-76.9\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig1.png}
+    \caption{Physical network efficiency ($\text{km}^{-1}$) of central Kathmandu under random intersection closures ($n = 5$ seeds, shaded $\pm 1\text{ SD}$) versus distance-weighted targeted bottleneck closures.}
+    \label{fig:collapse}
+\end{figure}
+
+\subsection{Northern Grid vs. Southern River Corridor}
+Despite distinct land-use profiles, both sub-zones display nearly identical average degrees ($\langle k \rangle = 2.54$ vs. $2.55$) and collapse trajectories (Fig.~\ref{fig:subzones}). At $15\%$ targeted bottleneck removal, the Northern Grid retains $27.0\%$ of its baseline efficiency, while the Southern River Corridor retains $27.9\%$.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig3.png}
+    \caption{Normalized physical efficiency retention ($\%$) under targeted bottleneck removal for the Northern Grid versus the Southern River Corridor.}
+    \label{fig:subzones}
+\end{figure}
+
+\subsection{Constrained Link Augmentation Performance}
+Table~\ref{tab:aug_results} and Fig.~\ref{fig:augmentation} summarize the performance of the three $\le 300\text{ m}$ link-addition strategies. Greedy Centrality Bypasses provide $0.00\%$ gain at $10\%$ attack ($0.4488\text{ km}^{-1}$), matching the unaugmented baseline. Conversely, Spectral Fiedler Optimization achieves the highest efficiency across all light-to-moderate attacks ($0\%$--$6.5\%$ bottlenecks closed) and yields a $+3.83\%$ gain ($0.4660\text{ km}^{-1}$) at $10\%$ closure. Constrained Random links achieve $+6.42\%$ ($0.4776\text{ km}^{-1}$) at $10\%$ closure.
+
+\begin{table}[htbp]
+\centering
+\caption{Post-Attack Efficiency After Adding $k = 5$ Constrained Links ($\le 300\text{ m}$)}
+\label{tab:aug_results}
+\small
+\begin{tabularx}{\columnwidth}{@{} L c c @{}}
+\toprule
+\textbf{Augmentation Strategy} & \textbf{$10\%$ Attack ($\text{km}^{-1}$)} & \textbf{Gain vs. Base} \\
+\midrule
+Baseline (No New Roads) & $0.4488$ & $+0.00\%$ \\
+Strategy A: Random ($\le 300\text{ m}$) & $0.4776$ & $+6.42\%$ \\
+Strategy B: Greedy Bypass & $0.4488$ & $+0.00\%$ \\
+Strategy C: Spectral Fiedler & $0.4660$ & $+3.83\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig2.png}
+    \caption{Resilience trajectories under targeted bottleneck closure after adding $k = 5$ constrained links ($\le 300\text{ m}$).}
+    \label{fig:augmentation}
+\end{figure}
+
+\subsection{Geospatial Identification of Optimal Fiedler Links}
+Extracting the exact coordinates of the $5$ links selected by Spectral Fiedler optimization (Table~\ref{tab:fiedler_coords} and Fig.~\ref{fig:map}, requiring only $1,124.9\text{ m}$ of combined link length) reveals that the algorithm targets critical cross-corridor gaps along the perimeter of central Kathmandu's primary arterial ring rather than duplicating central intersections.
+
+\begin{table}[htbp]
+\centering
+\caption{Geospatial Coordinates of Top $5$ Spectral Fiedler Links ($\le 300\text{ m}$)}
+\label{tab:fiedler_coords}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{} c c L L @{}}
+\toprule
+\textbf{ID} & \textbf{Len.} & \textbf{Endpoint Coordinates} & \textbf{Kathmandu Corridor} \\
+\midrule
+1 & $88.9\text{ m}$ & $(27.6942, 85.3207)$--$(27.6950, 85.3207)$ & Maitighar / Singha Durbar S. \\
+2 & $247.9\text{ m}$ & $(27.6974, 85.3091)$--$(27.6953, 85.3083)$ & Teku / Tripureshwor West \\
+3 & $287.5\text{ m}$ & $(27.6985, 85.3301)$--$(27.6967, 85.3322)$ & Anamnagar / Bijulibazar East \\
+4 & $299.5\text{ m}$ & $(27.7020, 85.3292)$--$(27.6997, 85.3306)$ & Ghattekulo / Maitidevi \\
+5 & $201.1\text{ m}$ & $(27.6879, 85.3230)$--$(27.6865, 85.3216)$ & Kupondole / Thapathali S. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig4.png}
+    \caption{Spatial distribution of the top $5$ Spectral Fiedler links ($\le 300\text{ m}$, highlighted in red) across central Kathmandu.}
+    \label{fig:map}
+\end{figure}
+
+\section{Discussion and Limitations}
+\subsection{Why Local Greedy Bypasses Fail}
+A key finding of this study is the total failure of Greedy Centrality Bypasses ($0.00\%$ gain) under severe targeted attacks. Because high-centrality intersections cluster spatially along major arterial corridors (such as Maitighar--Thapathali and Putalisadak), a widespread disruption eliminates both the primary bottleneck and the adjacent intersections connected by a local bypass. In contrast, Spectral Fiedler optimization bridges weakly coupled graph partitions across wider spatial cuts (such as Anamnagar--Bijulibazar and Kupondole--Thapathali), preserving cross-city connectivity during moderate disruptions ($0\%$--$6.5\%$). At extreme attack levels ($7\%$--$10\%$), scattered random links slightly outperform Fiedler links ($+6.42\%$ vs. $+3.83\%$) because Fiedler concentrates edges across the dominant global cut, whereas distributed random chords create localized backup loops across multiple sub-districts.
+
+\subsection{Limitations and Future Work}
+Several modeling assumptions merit future investigation:
+\begin{enumerate}
+    \item \textbf{Static Topology vs. Dynamic Flow:} As noted in recent transportation resilience literature \cite{bhagat2026}, static betweenness centrality and shortest-path efficiency do not capture vehicle capacity limits, traffic congestion spillover, or post-disaster repair times.
+    \item \textbf{Undirected Approximation:} Modeling streets as undirected ignores one-way traffic regulations (e.g., Kantipath and Durbar Marg), which would further restrict rerouting options during closures.
+    \item \textbf{Right-of-Way Feasibility:} While the $\le 300\text{ m}$ Haversine constraint ensures realistic construction lengths, dense private building footprints in core neighborhoods may restrict new surface roads, making pedestrian/emergency micro-bridges across river corridors (such as Link 5 near Kupondole/Thapathali) the most actionable application.
+\end{enumerate}
+
+\section{Conclusion}
+Central Kathmandu's street network exhibits severe structural fragility due to low connectivity ($\langle k \rangle = 2.57$), losing $76.9\%$ of its physical routing efficiency when its top $15\%$ bottlenecks are disrupted. Both the Northern administrative grid and Southern river corridor are equally vulnerable. We demonstrate that intuitive local bypasses around major intersections fail under compound disruptions, whereas Spectral Fiedler optimization identifies high-leverage $\le 300\text{ m}$ cross-corridor links that substantially strengthen network resilience under realistic budget constraints.
+
+\section*{CRediT Authorship Contribution Statement}
+\textbf{Sagar Aryal:} Conceptualization, Methodology, Software, Validation, Formal analysis, Data curation, Investigation, Visualization, Writing -- original draft, Writing -- review \& editing.
+
+\section*{Declaration of Competing Interest}
+The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Acknowledgments}
+The author acknowledges the open-source contributors of OpenStreetMap and the Python scientific computing ecosystem. Google Gemini was utilized as an editorial and technical assistant for LaTeX typesetting and Python plotting refinement; all mathematical derivations, simulation design, data verification, and scientific conclusions were independently developed and validated by the author.
+
+\begin{thebibliography}{15}
+
+\bibitem{barthelemy2011}
+M.~Barth{\'e}lemy, ``Spatial networks,'' \textit{Physics Reports}, vol.~499, no.~1--3, pp.~1--101, 2011.
+
+\bibitem{albert2000}
+R.~Albert, H.~Jeong, and A.-L.~Barab{\'a}si, ``Error and attack tolerance of complex networks,'' \textit{Nature}, vol.~406, no.~6794, pp.~378--382, 2000.
+
+\bibitem{crucitti2006}
+P.~Crucitti, V.~Latora, and S.~Porta, ``Centrality measures in spatial networks of urban streets,'' \textit{Physical Review E}, vol.~73, no.~3, p.~036125, 2006.
+
+\bibitem{latora2001}
+V.~Latora and M.~Marchiori, ``Efficient behavior of small-world networks,'' \textit{Physical Review Letters}, vol.~87, no.~19, p.~198701, 2001.
+
+\bibitem{freeman1977}
+L.~C.~Freeman, ``A set of measures of centrality based on betweenness,'' \textit{Sociometry}, vol.~40, no.~1, pp.~35--41, 1977.
+
+\bibitem{fiedler1973}
+M.~Fiedler, ``Algebraic connectivity of graphs,'' \textit{Czechoslovak Mathematical Journal}, vol.~23, no.~2, pp.~298--305, 1973.
+
+\bibitem{ghosh2006}
+A.~Ghosh and S.~Boyd, ``Growing well-connected graphs,'' in \textit{Proc. 45th IEEE Conference on Decision and Control}, pp.~6605--6611, 2006.
+
+\bibitem{xie2017}
+Q.~Xie \textit{et al.}, ``Seismic damage to road networks subjected to earthquakes in Nepal, 2015,'' \textit{Earthquake Engineering and Engineering Vibration}, vol.~16, no.~3, pp.~649--670, 2017.
+
+\bibitem{bhagat2026}
+M.~W.~Bhagat-Conway, ``Betweenness centrality is not a network resilience metric,'' \textit{Findings}, Mar. 2026, doi: 10.32866/001c.159015.
+
+\bibitem{osm2026}
+OpenStreetMap contributors, ``Planet dump retrieved from \url{https://planet.osm.org},'' \url{https://www.openstreetmap.org}, 2026.
+
+\bibitem{boeing2025}
+G.~Boeing, ``Modeling and analyzing urban networks and amenities with OSMnx,'' \textit{Geographical Analysis}, vol.~57, no.~4, pp.~567--577, 2025.
+
+\bibitem{hagberg2008}
+A.~A.~Hagberg, D.~A.~Schult, and P.~J.~Swart, ``Exploring network structure, dynamics, and function using NetworkX,'' in \textit{Proc. 7th Python in Science Conference (SciPy)}, pp.~11--15, 2008.
+
+\bibitem{virtanen2020}
+P.~Virtanen \textit{et al.}, ``SciPy 1.0: fundamental algorithms for scientific computing in Python,'' \textit{Nature Methods}, vol.~17, no.~3, pp.~261--272, 2020.
+
+\bibitem{harris2020}
+C.~R.~Harris \textit{et al.}, ``Array programming with NumPy,'' \textit{Nature}, vol.~585, no.~7825, pp.~357--362, 2020.
+
+\bibitem{hunter2007}
+J.~D.~Hunter, ``Matplotlib: A 2D graphics environment,'' \textit{Computing in Science \& Engineering}, vol.~9, no.~3, pp.~90--95, 2007.
+
+\end{thebibliography}
+
+\end{document}
