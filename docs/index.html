@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kathmandu Road Resilience — Spectral Fiedler Links</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body, #map {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .info-card {
+      background: rgba(255, 255, 255, 0.96);
+      padding: 14px 16px;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+      max-width: 315px;
+      line-height: 1.45;
+      color: #1f2937;
+    }
+    .info-card h2 {
+      margin: 0 0 6px 0;
+      font-size: 15px;
+      color: #111827;
+    }
+    .info-card p {
+      margin: 0 0 8px 0;
+      font-size: 12.5px;
+      color: #4b5563;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+    .swatch-red {
+      width: 18px;
+      height: 4px;
+      background: #dc2626;
+      margin-right: 8px;
+      border-radius: 2px;
+    }
+    .swatch-blue {
+      width: 18px;
+      height: 2px;
+      border-top: 2px dashed #2563eb;
+      margin-right: 8px;
+    }
+    .swatch-gray {
+      width: 18px;
+      height: 2px;
+      border-top: 2px dashed #6b7280;
+      margin-right: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const center = [27.6947, 85.3198];
+
+    const lightBase = L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }
+    );
+    const osmBase = L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { attribution: "&copy; OpenStreetMap contributors", maxZoom: 19 }
+    );
+
+    const map = L.map("map", {
+      center: center,
+      zoom: 14,
+      layers: [lightBase]
+    });
+
+    L.control.layers({ "Clean Light Map": lightBase, "OpenStreetMap": osmBase }).addTo(map);
+
+    // Center marker at Maitighar Mandala
+    L.circleMarker(center, {
+      radius: 5,
+      color: "#1d4ed8",
+      fillColor: "#3b82f6",
+      fillOpacity: 1,
+      weight: 2
+    }).addTo(map).bindPopup("<b>Maitighar Mandala</b><br>Study Center (27.6947° N, 85.3198° E)");
+
+    // 2,000 m study radius
+    L.circle(center, {
+      radius: 2000,
+      color: "#2563eb",
+      weight: 1.5,
+      dashArray: "6, 6",
+      fillColor: "#3b82f6",
+      fillOpacity: 0.04
+    }).addTo(map).bindPopup("<b>Study Area Boundary</b><br>2,000 m radius around Maitighar Mandala<br>N = 2,487 intersections, M = 3,193 segments");
+
+    // Latitude 27.695 N sub-zone divider
+    L.polyline([[27.695, 85.300], [27.695, 85.340]], {
+      color: "#6b7280",
+      weight: 1.5,
+      dashArray: "4, 6"
+    }).addTo(map).bindPopup("<b>Sub-Zone Partition (27.695° N)</b><br>North: Putalisadak / Singha Durbar (N = 1,122)<br>South: Thapathali / Kupondole (N = 1,365)");
+
+    // Top 5 Spectral Fiedler Links (<= 300 m)
+    const fiedlerLinks = [
+      {
+        id: 1,
+        name: "Maitighar / Singha Durbar South",
+        length: "88.9 m",
+        start: [27.6942, 85.3207],
+        end: [27.6950, 85.3207],
+        note: "Short cross-arterial relief link adjacent to Maitighar Mandala."
+      },
+      {
+        id: 2,
+        name: "Teku / Tripureshwor West",
+        length: "247.9 m",
+        start: [27.6974, 85.3091],
+        end: [27.6953, 85.3083],
+        note: "Bridges western arterial bottlenecks along the Tripureshwor–Teku corridor."
+      },
+      {
+        id: 3,
+        name: "Anamnagar / Bijulibazar East",
+        length: "287.5 m",
+        start: [27.6985, 85.3301],
+        end: [27.6967, 85.3322],
+        note: "Connects eastern residential grids across the Dhobi Khola corridor."
+      },
+      {
+        id: 4,
+        name: "Ghattekulo / Maitidevi",
+        length: "299.5 m",
+        start: [27.7020, 85.3292],
+        end: [27.6997, 85.3306],
+        note: "Strengthens northeastern grid connectivity near Maitidevi."
+      },
+      {
+        id: 5,
+        name: "Kupondole / Thapathali South",
+        length: "201.1 m",
+        start: [27.6879, 85.3230],
+        end: [27.6865, 85.3216],
+        note: "Cross-river micro-bridge link across the Bagmati corridor."
+      }
+    ];
+
+    fiedlerLinks.forEach(link => {
+      const popupHtml = `
+        <div style="font-size:13px; line-height:1.45;">
+          <b style="color:#dc2626;">Fiedler Link #${link.id}: ${link.name}</b><br>
+          <b>Length:</b> ${link.length}<br>
+          <b>Start:</b> (${link.start[0].toFixed(4)}, ${link.start[1].toFixed(4)})<br>
+          <b>End:</b> (${link.end[0].toFixed(4)}, ${link.end[1].toFixed(4)})<br>
+          <span style="color:#4b5563;">${link.note}</span>
+        </div>
+      `;
+
+      L.polyline([link.start, link.end], {
+        color: "#dc2626",
+        weight: 5,
+        opacity: 0.92
+      }).addTo(map).bindPopup(popupHtml);
+
+      [link.start, link.end].forEach(pt => {
+        L.circleMarker(pt, {
+          radius: 4.5,
+          color: "#991b1b",
+          fillColor: "#ef4444",
+          fillOpacity: 1,
+          weight: 1.5
+        }).addTo(map).bindPopup(popupHtml);
+      });
+    });
+
+    const info = L.control({ position: "topright" });
+    info.onAdd = function () {
+      const div = L.DomUtil.create("div", "info-card");
+      div.innerHTML = `
+        <h2>Central Kathmandu Resilience</h2>
+        <p>Top 5 Spectral Fiedler links (&le; 300 m each; 1,124.9 m total) maximizing algebraic connectivity &lambda;<sub>2</sub>.<br><i>Click any red link for GPS coordinates.</i></p>
+        <div class="legend-item"><span class="swatch-red"></span> Optimal Spectral Fiedler Link</div>
+        <div class="legend-item"><span class="swatch-blue"></span> 2 km Study Radius (Maitighar)</div>
+        <div class="legend-item"><span class="swatch-gray"></span> North / South Partition (27.695° N)</div>
+      `;
+      return div;
+    };
+    info.addTo(map);
+  </script>
+</body>
+</html>
