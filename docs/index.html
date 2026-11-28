@@ -66,22 +66,32 @@
   <script>
     const center = [27.6947, 85.3198];
 
-    const lightBase = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }
-    );
     const osmBase = L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-      { attribution: "&copy; OpenStreetMap contributors", maxZoom: 19 }
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+      }
+    );
+
+    const satBase = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 19
+      }
     );
 
     const map = L.map("map", {
       center: center,
       zoom: 14,
-      layers: [lightBase]
+      layers: [osmBase]
     });
 
-    L.control.layers({ "Clean Light Map": lightBase, "OpenStreetMap": osmBase }).addTo(map);
+    L.control.layers({
+      "OpenStreetMap": osmBase,
+      "Satellite Imagery": satBase
+    }).addTo(map);
 
     // Center marker at Maitighar Mandala
     L.circleMarker(center, {
