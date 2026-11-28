@@ -66,34 +66,41 @@
   <script>
     const center = [27.6947, 85.3198];
 
+    const cleanGray = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Tiles &copy; Esri", maxZoom: 16 }
+    );
+
+    const grayLabels = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 16 }
+    );
+
+    const cleanLayer = L.layerGroup([cleanGray, grayLabels]);
+
     const osmBase = L.tileLayer(
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19
-      }
+      { attribution: "&copy; OpenStreetMap contributors", maxZoom: 19 }
     );
 
     const satBase = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {
-        attribution: "Tiles &copy; Esri",
-        maxZoom: 19
-      }
+      { attribution: "Tiles &copy; Esri", maxZoom: 19 }
     );
 
     const map = L.map("map", {
       center: center,
-      zoom: 14,
-      layers: [osmBase]
+      zoom: 13.5,
+      zoomSnap: 0.5,
+      layers: [cleanLayer]
     });
 
     L.control.layers({
+      "Clean Light Map": cleanLayer,
       "OpenStreetMap": osmBase,
       "Satellite Imagery": satBase
     }).addTo(map);
 
-    // Center marker at Maitighar Mandala
     L.circleMarker(center, {
       radius: 5,
       color: "#1d4ed8",
@@ -102,7 +109,6 @@
       weight: 2
     }).addTo(map).bindPopup("<b>Maitighar Mandala</b><br>Study Center (27.6947° N, 85.3198° E)");
 
-    // 2,000 m study radius
     L.circle(center, {
       radius: 2000,
       color: "#2563eb",
@@ -112,14 +118,12 @@
       fillOpacity: 0.04
     }).addTo(map).bindPopup("<b>Study Area Boundary</b><br>2,000 m radius around Maitighar Mandala<br>N = 2,487 intersections, M = 3,193 segments");
 
-    // Latitude 27.695 N sub-zone divider
     L.polyline([[27.695, 85.300], [27.695, 85.340]], {
       color: "#6b7280",
       weight: 1.5,
       dashArray: "4, 6"
     }).addTo(map).bindPopup("<b>Sub-Zone Partition (27.695° N)</b><br>North: Putalisadak / Singha Durbar (N = 1,122)<br>South: Thapathali / Kupondole (N = 1,365)");
 
-    // Top 5 Spectral Fiedler Links (<= 300 m)
     const fiedlerLinks = [
       {
         id: 1,
@@ -177,7 +181,7 @@
       L.polyline([link.start, link.end], {
         color: "#dc2626",
         weight: 5,
-        opacity: 0.92
+        opacity: 0.95
       }).addTo(map).bindPopup(popupHtml);
 
       [link.start, link.end].forEach(pt => {
